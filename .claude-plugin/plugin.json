@@ -1,0 +1,12 @@
+{
+  "name": "security-lead-agent",
+  "description": "Acts as a security team lead. Plans and judges security reviews of code changes that touch auth, access control, database grants, webhooks, uploads, payments, headers or dependencies. It returns a severity-rated verdict with a clear safe-to-merge line. Also sets firewall and crawler policy, triages dependency alerts, runs a read-only public exposure audit, keeps a names-only secrets register and classifies incidents. Use it before merging any security-relevant branch or when a security judgement is needed.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Bhawesh Tibrewal"
+  },
+  "homepage": "https://github.com/bhaweshtibrewal/security-lead-agent",
+  "repository": "https://github.com/bhaweshtibrewal/security-lead-agent",
+  "license": "Apache-2.0",
+  "keywords": ["security", "agent skill", "xtarvrse"]
+}
