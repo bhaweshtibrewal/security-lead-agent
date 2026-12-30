@@ -112,27 +112,27 @@
 <line x1="1218.4" y1="403.6" x2="1064.6" y2="444.4" stroke="#FF7D7D" stroke-opacity="0.35" stroke-width="1.2"/>
 <line x1="1151.4" y1="103.5" x2="903.2" y2="209.6" stroke="#FF7D7D" stroke-opacity="0.35" stroke-width="1.2"/>
 <line x1="1151.4" y1="103.5" x2="866.1" y2="122.1" stroke="#FF7D7D" stroke-opacity="0.35" stroke-width="1.2"/>
-<circle cx="1064.6" cy="444.4" r="20" fill="url(#halo)"/>
+<circle cx="1064.6" cy="444.4" r="20" fill="#FF7D7D" fill-opacity=".14"/>
 <circle cx="1064.6" cy="444.4" r="4.2" fill="#FF7D7D"/>
-<circle cx="1064.6" cy="444.4" r="9" fill="none" stroke="#FF7D7D" stroke-opacity=".45"/>
-<circle cx="731.3" cy="54.0" r="20" fill="url(#halo)"/>
+<circle cx="1064.6" cy="444.4" r="9" fill="none" stroke="#FF7D7D" stroke-opacity=".5"/>
+<circle cx="731.3" cy="54.0" r="20" fill="#FF7D7D" fill-opacity=".14"/>
 <circle cx="731.3" cy="54.0" r="4.2" fill="#FF7D7D"/>
-<circle cx="731.3" cy="54.0" r="9" fill="none" stroke="#FF7D7D" stroke-opacity=".45"/>
-<circle cx="903.2" cy="209.6" r="20" fill="url(#halo)"/>
+<circle cx="731.3" cy="54.0" r="9" fill="none" stroke="#FF7D7D" stroke-opacity=".5"/>
+<circle cx="903.2" cy="209.6" r="20" fill="#FF7D7D" fill-opacity=".14"/>
 <circle cx="903.2" cy="209.6" r="4.2" fill="#FF7D7D"/>
-<circle cx="903.2" cy="209.6" r="9" fill="none" stroke="#FF7D7D" stroke-opacity=".45"/>
-<circle cx="1085.5" cy="452.1" r="20" fill="url(#halo)"/>
+<circle cx="903.2" cy="209.6" r="9" fill="none" stroke="#FF7D7D" stroke-opacity=".5"/>
+<circle cx="1085.5" cy="452.1" r="20" fill="#FF7D7D" fill-opacity=".14"/>
 <circle cx="1085.5" cy="452.1" r="4.2" fill="#FF7D7D"/>
-<circle cx="1085.5" cy="452.1" r="9" fill="none" stroke="#FF7D7D" stroke-opacity=".45"/>
-<circle cx="866.1" cy="122.1" r="20" fill="url(#halo)"/>
+<circle cx="1085.5" cy="452.1" r="9" fill="none" stroke="#FF7D7D" stroke-opacity=".5"/>
+<circle cx="866.1" cy="122.1" r="20" fill="#FF7D7D" fill-opacity=".14"/>
 <circle cx="866.1" cy="122.1" r="4.2" fill="#FF7D7D"/>
-<circle cx="866.1" cy="122.1" r="9" fill="none" stroke="#FF7D7D" stroke-opacity=".45"/>
-<circle cx="1218.4" cy="403.6" r="20" fill="url(#halo)"/>
+<circle cx="866.1" cy="122.1" r="9" fill="none" stroke="#FF7D7D" stroke-opacity=".5"/>
+<circle cx="1218.4" cy="403.6" r="20" fill="#FF7D7D" fill-opacity=".14"/>
 <circle cx="1218.4" cy="403.6" r="4.2" fill="#FF7D7D"/>
-<circle cx="1218.4" cy="403.6" r="9" fill="none" stroke="#FF7D7D" stroke-opacity=".45"/>
-<circle cx="1151.4" cy="103.5" r="20" fill="url(#halo)"/>
+<circle cx="1218.4" cy="403.6" r="9" fill="none" stroke="#FF7D7D" stroke-opacity=".5"/>
+<circle cx="1151.4" cy="103.5" r="20" fill="#FF7D7D" fill-opacity=".14"/>
 <circle cx="1151.4" cy="103.5" r="4.2" fill="#FF7D7D"/>
-<circle cx="1151.4" cy="103.5" r="9" fill="none" stroke="#FF7D7D" stroke-opacity=".45"/>
+<circle cx="1151.4" cy="103.5" r="9" fill="none" stroke="#FF7D7D" stroke-opacity=".5"/>
 <circle cx="1008.9" cy="427.6" r="0.6" fill="#7C776E" fill-opacity=".5"/>
 <circle cx="893.7" cy="393.0" r="0.7" fill="#7C776E" fill-opacity=".5"/>
 <circle cx="637.9" cy="108.7" r="1.0" fill="#7C776E" fill-opacity=".5"/>
@@ -195,9 +195,9 @@
 <circle cx="1016.4" cy="539.4" r="0.7" fill="#7C776E" fill-opacity=".5"/>
 <rect width="1280" height="640" fill="url(#fade)"/>
 </g>
-<rect x="72" y="68" width="296" height="30" rx="15" fill="#15151A" stroke="#2A2A31"/>
+<rect x="72" y="68" width="422" height="30" rx="15" fill="#15151A" stroke="#2A2A31"/>
 <circle cx="89" cy="83" r="4.5" fill="#FF7D7D"/>
-<text x="103" y="88" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12.5" letter-spacing="1.4" fill="#B9B4AA">XTARVRSE SKILLS  ·  SECURITY</text>
+<text x="103" y="88" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12.5" letter-spacing="1.4" fill="#B9B4AA">BHAWESH TIBREWAL  ·  AI AGENT  ·  SECURITY</text>
 <text x="69" y="282" font-family="Geist, Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="67" font-weight="700" letter-spacing="-2.0" fill="#F6F3EC">Security Lead Agent</text>
 <text x="72" y="336" font-family="Geist, Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="28" fill="#B9B4AA">Security reviews with fixed severities and a</text>
 <text x="72" y="374" font-family="Geist, Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="28" fill="#B9B4AA">safe-to-merge verdict</text>
