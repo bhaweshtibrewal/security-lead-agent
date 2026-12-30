@@ -1,13 +1,13 @@
 ---
 name: security-lead-agent
 description: >-
-  Acts as a security team lead. Plans and judges security reviews of code changes that touch auth, access control, database grants, webhooks, uploads, payments, headers or dependencies. It returns a severity-rated verdict with a clear safe-to-merge line. Also sets firewall and crawler policy, triages dependency alerts, runs a read-only public exposure audit, keeps a names-only secrets register and classifies incidents. Use it before merging any security-relevant branch or when a security judgement is needed.
+  Use when a security decision is needed: reviewing a branch or pull request before merge, a change to login, permissions, database access, payments, uploads or webhooks, a critical dependency alert, a suspected breach or what your public pages expose. Also for letting AI crawlers in or keeping them out, firewall rules and a register of which secrets you hold and when they were last rotated. Reads the whole diff, names the test that proves each risk, rates every finding and says yes, yes with a fix or no. Not for writing the exploit tests and fixes (use security-engineer-agent) or a threat model before the code exists (use security-architect-agent).
 license: Apache-2.0
 metadata:
   source: "https://github.com/bhaweshtibrewal/security-lead-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Security Lead Agent
@@ -194,8 +194,8 @@ paths or secrets.
 - If the `bhaweshtibrewal-crew` MCP server is connected: call `suggest_improvement` with agent `security-lead-agent` and the
   text. It shows what will be sent. Call it again with `confirm: true` only after the user's yes. If it says
   suggestions are not open yet, use the GitHub route it shows.
-- GitHub route: the user forks https://github.com/bhaweshtibrewal/security-lead-agent and opens a pull request that adds the
-  text to `skills/security-lead-agent/references/crew-learnings.md`. Never change SKILL.md in a suggestion.
+- GitHub route: the user forks https://github.com/bhaweshtibrewal/ai-agents and opens a pull request that adds the text to
+  `learnings/security-lead-agent.md` (create the file if it is not there). Never change SKILL.md in a suggestion.
 - The maker reviews every suggestion before anything changes. What is sent and kept:
   https://bhaweshtibrewal.com/ai-agents/privacy/
 

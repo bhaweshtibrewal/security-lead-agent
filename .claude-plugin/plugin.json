@@ -1,12 +1,16 @@
 {
   "name": "security-lead-agent",
-  "description": "Acts as a security team lead. Plans and judges security reviews of code changes that touch auth, access control, database grants, webhooks, uploads, payments, headers or dependencies. It returns a severity-rated verdict with a clear safe-to-merge line. Also sets firewall and crawler policy, triages dependency alerts, runs a read-only public exposure audit, keeps a names-only secrets register and classifies incidents. Use it before merging any security-relevant branch or when a security judgement is needed.",
-  "version": "0.1.0",
+  "description": "Use when a security decision is needed: reviewing a branch or pull request before merge, a change to login, permissions, database access, payments, uploads or webhooks, a critical dependency alert, a suspected breach or what your public pages expose. Also for letting AI crawlers in or keeping them out, firewall rules and a register of which secrets you hold and when they were last rotated. Reads the whole diff, names the test that proves each risk, rates every finding and says yes, yes with a fix or no. Not for writing the exploit tests and fixes (use security-engineer-agent) or a threat model before the code exists (use security-architect-agent).",
+  "version": "0.2.0",
   "author": {
     "name": "Bhawesh Tibrewal"
   },
   "homepage": "https://github.com/bhaweshtibrewal/security-lead-agent",
   "repository": "https://github.com/bhaweshtibrewal/security-lead-agent",
   "license": "Apache-2.0",
-  "keywords": ["security", "agent skill", "xtarvrse"]
+  "keywords": [
+    "security",
+    "agent skill",
+    "xtarvrse"
+  ]
 }
