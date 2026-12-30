@@ -1,6 +1,6 @@
 {
   "description": "Security Lead Agent: AI security review agent, a free, open-source AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. It plans and judges security reviews of code changes that touch auth, access control, database grants, webhooks, uploads, payments, headers or dependencies. Apache-2.0.",
-  "homepage": "https://bhaweshtibrewal.github.io/xtarvrse-skills/security-lead-agent/",
+  "homepage": "https://bhaweshtibrewal.com/ai-agents/security-lead-agent/",
   "topics": [
     "security",
     "appsec",
