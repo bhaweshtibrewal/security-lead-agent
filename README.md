@@ -2,12 +2,12 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.png">
-  <img src="assets/header-light.png" alt="Security Lead Agent: Security reviews with fixed severities and a safe-to-merge verdict. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
+  <img src="assets/header-light.png" alt="Security Lead Agent: Find out who can read what they should not in your app, before somebody else does. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
 </picture>
 
 # Security Lead Agent: AI security review agent
 
-<h3>The security lead that ends every review with a clear safe-to-merge line.</h3>
+<h3>Find out who can read what they should not in your app, before somebody else does.</h3>
 
 Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
@@ -15,7 +15,7 @@ Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
 <h3><a href="#quick-install">Install</a> &nbsp;·&nbsp; <a href="https://github.com/bhaweshtibrewal/ai-agents">The whole AI crew</a></h3>
 
-<p><picture><source media="(max-width: 600px)" srcset="assets/demo-phone.svg"><img src="assets/demo.svg" alt="From the worked example: a permission check that looks the same for everyone except a removed member, then the verdict." width="100%"></picture></p>
+<p><picture><source media="(max-width: 600px)" srcset="assets/demo-phone.svg"><img src="assets/demo.svg" alt="From the worked example: each door of an invoice app tried as five callers, then what the leaks mean in plain words." width="100%"></picture></p>
 
 </div>
 
@@ -23,9 +23,17 @@ Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
 ## What it does
 
+<h3>A clear line before you merge</h3>
+
+<img align="right" src="assets/row-1.svg" alt="A clear line before you merge: quoted from the worked example" width="470">
+
+Every review of a change ends with yes, yes with this fix or no.
+
+<br clear="all">
+
 <h3>Each risk gets its own test</h3>
 
-<img align="right" src="assets/row-1.svg" alt="Each risk gets its own test: quoted from the worked example" width="470">
+<img align="right" src="assets/row-2.svg" alt="Each risk gets its own test: quoted from the worked example" width="470">
 
 It names the test that must fail when the protection breaks, so "looks right" is not enough.
 
@@ -33,17 +41,9 @@ It names the test that must fail when the protection breaks, so "looks right" is
 
 <h3>Dependency alerts without the panic</h3>
 
-<img align="right" src="assets/row-2.svg" alt="Dependency alerts without the panic: quoted from the worked example" width="470">
+<img align="right" src="assets/row-3.svg" alt="Dependency alerts without the panic: quoted from the worked example" width="470">
 
 It finds who pulls the package in and picks the smallest safe upgrade.
-
-<br clear="all">
-
-<h3>It knows which changes need a look</h3>
-
-<img align="right" src="assets/row-3.svg" alt="It knows which changes need a look: quoted from the worked example" width="470">
-
-A list of sensitive places decides whether a branch needs a security review.
 
 <br clear="all">
 
@@ -55,7 +55,7 @@ Checks that passed are recorded, so the next reviewer does not repeat them.
 
 <br clear="all">
 
-**What it won't do:** writing the exploit tests and fixes (use the [Security Engineer Agent](https://github.com/bhaweshtibrewal/security-engineer-agent)) or a threat model before the code exists (use the [Security Architect Agent](https://github.com/bhaweshtibrewal/security-architect-agent)).
+**What it won't do:** a threat model before the code exists (use the [Security Architect Agent](https://github.com/bhaweshtibrewal/security-architect-agent)).
 
 <details>
 <summary><b>Everything it does, in full</b></summary>

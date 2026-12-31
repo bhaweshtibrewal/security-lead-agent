@@ -8,7 +8,7 @@
     {
       "name": "security-lead-agent",
       "source": "./",
-      "description": "Use when a security decision is needed: reviewing a branch or pull request before merge, a change to login, permissions, database access, payments, uploads or webhooks, a critical dependency alert, a suspected breach or what your public pages expose. Also for letting AI crawlers in or keeping them out, firewall rules and a register of which secrets you hold and when they were last rotated. Reads the whole diff, names the test that proves each risk, rates every finding and says yes, yes with a fix or no. Not for writing the exploit tests and fixes (use security-engineer-agent) or a threat model before the code exists (use security-architect-agent)."
+      "description": "Use when a security decision is needed: \"is my app safe to launch\", \"can one customer see another's data\", reviewing a branch or pull request before merge, a change to login, permissions, database access, payments, uploads or webhooks, a critical dependency alert, a suspected breach or what your public pages expose. Has a check that knocks on every door of your own app as owner, other customer, removed member, stranger and broken sign-in and shows in one table who got in, plus test recipes for the doors that write. Also for letting AI crawlers in or keeping them out, firewall rules and a register of which secrets you hold and when they were last rotated. Reads the whole diff, rates every finding and says yes, yes with a fix or no. Not for a threat model before the code exists (use security-architect-agent)."
     }
   ]
 }
