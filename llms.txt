@@ -1,6 +1,6 @@
 # Security Lead Agent
 
-> Security Lead Agent: AI security review agent, an AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. It plans and judges security reviews of code changes that touch auth, access control, database grants, webhooks, uploads, payments, headers or dependencies. Free under Apache-2.0.
+> Security Lead Agent: AI security review agent, an AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. Find out who can read what they should not in your app, before somebody else does. Has a check that knocks on every door of your own app as owner, other customer, removed member, stranger and broken sign-in and shows in one table who got in, plus test recipes for the doors that write. Reads the whole diff, rates every finding and says yes, yes with a fix or no. Free under Apache-2.0.
 
 Security Lead Agent is part of Bhawesh Tibrewal's AI Crew (https://github.com/bhaweshtibrewal/ai-agents).
 Made by Bhawesh Tibrewal. Source: https://github.com/bhaweshtibrewal/security-lead-agent. Apache-2.0. See NOTICE.
