@@ -19,27 +19,9 @@ Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
 </div>
 
-**Security Lead Agent** is a free, open-source AI agent skill. It plans and judges security reviews with fixed severities and a safe-to-merge verdict, plus firewall, dependency, exposure and secrets policy. It works in any agent that loads the open Agent Skills format: Claude Code and the Claude apps, ChatGPT, Gemini, Codex, Cursor, GitHub Copilot and local agents (see [Use it with](#use-it-with)). An `AGENTS.md` copy covers other coding agents.
+**Security Lead Agent** is a free, open-source AI agent skill. It tries your own app as owner, other customer, removed member, stranger and broken sign-in and shows who gets in where they should not. It ends every review of a change with a clear safe-to-merge line. It works in any agent that loads the open Agent Skills format: Claude Code and the Claude apps, ChatGPT, Gemini, Codex, Cursor, GitHub Copilot and local agents (see [Use it with](#use-it-with)). An `AGENTS.md` copy covers other coding agents.
 
 ## What it does
-
-**Can one customer read another's invoice by changing the number in the address?** It is the most common hole in small apps, and
-you do not see it when you are signed in as yourself. Two test accounts and a list of addresses give you this:
-
-```text
-$ python3 scripts/eight_callers.py http://127.0.0.1:8795 scripts/sample-doors.csv --as owner=OWNER ...
-door                      owner      other      removed    nobody     broken
-/api/invoices/inv_1001    200        LEAK       LEAK       no         no
-/api/team/files           200        no         LEAK       no         no
-/api/admin/totals         200        LEAK       LEAK       LEAK       LEAK
-/api/me/export            200        other      other      no         crash
-
-6 of 8 doors tried as 5 callers: 7 LEAK at 3 doors, 1 CRASH.
-```
-
-Shortened. **It uses the network:** one address you name, GET only, for your own app with test accounts. It never prints a
-sign-in or an answer. Doors that write are not sent: they get test recipes in JavaScript and Python. To try it, start
-`sample_app.py` beside it. Run both inside `skills/security-lead-agent/`.
 
 <h3>Each risk gets its own test</h3>
 
@@ -87,6 +69,24 @@ Checks that passed are recorded, so the next reviewer does not repeat them.
 7. **A register of keys.** Names, places and dates, never a value.
 
 It writes reviews and tests. It never merges, publishes or changes a key.
+
+**Can one customer read another's invoice by changing the number in the address?** It is the most common hole in small apps, and
+you do not see it when you are signed in as yourself. Two test accounts and a list of addresses give you this:
+
+```text
+$ python3 scripts/eight_callers.py http://127.0.0.1:8795 scripts/sample-doors.csv --as owner=OWNER ...
+door                      owner      other      removed    nobody     broken
+/api/invoices/inv_1001    200        LEAK       LEAK       no         no
+/api/team/files           200        no         LEAK       no         no
+/api/admin/totals         200        LEAK       LEAK       LEAK       LEAK
+/api/me/export            200        other      other      no         crash
+
+6 of 8 doors tried as 5 callers: 7 LEAK at 3 doors, 1 CRASH.
+```
+
+Shortened. **It uses the network:** one address you name, GET only, for your own app with test accounts. It never prints a
+sign-in or an answer. Doors that write are not sent: they get test recipes in JavaScript and Python. To try it, start
+`sample_app.py` beside it. Run both inside `skills/security-lead-agent/`.
 
 </details>
 
@@ -207,7 +207,7 @@ mkdir -p ~/.agents/skills && cp -R security-lead-agent/skills/security-lead-agen
 
 ### What is Security Lead Agent?
 
-Security Lead Agent is a free, open-source AI agent skill published as part of Bhawesh Tibrewal's AI Crew. It plans and judges security reviews with fixed severities and a safe-to-merge verdict, plus firewall, dependency, exposure and secrets policy.
+Security Lead Agent is a free, open-source AI agent skill published as part of Bhawesh Tibrewal's AI Crew. It tries your own app as owner, other customer, removed member, stranger and broken sign-in and shows who gets in where they should not. It ends every review of a change with a clear safe-to-merge line.
 
 ### Is Security Lead Agent a Claude skill?
 
