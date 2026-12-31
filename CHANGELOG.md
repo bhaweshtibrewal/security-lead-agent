@@ -2,6 +2,13 @@
 
 All notable changes to Security lead are listed here. Versions follow semantic versioning.
 
+## v0.5.0
+
+- New: `scripts/eight_callers.py` tries every reading door of your own app as owner, other customer, removed member, stranger and broken sign-in and shows who got in. It uses the network for the one address you name, sends GET only and never prints a sign-in or an answer. Tests and a sample app included.
+- New: `references/probe-recipes.md` with the eight callers and tests for doors that write, in JavaScript and Python.
+- New: `references/standing-rules.md` holds the rules that made `SKILL.md` long.
+- Changed: a founder alone is the default. The agent tries the app itself, no longer only plans for others.
+
 ## v0.4.0
 
 - When a task belongs to another agent and the crew's MCP server is not connected, this agent names the one that fits and asks before it opens anything. It never follows a web page.

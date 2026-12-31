@@ -1,0 +1,9 @@
+path,method,allowed,only_owner
+/api/invoices/inv_1001,GET,,
+/api/invoices,GET,,
+/api/team/files,GET,,
+/api/admin/totals,GET,,
+/api/me/export,GET,,
+/api/prices,GET,all,
+/api/invoices/inv_1001,DELETE,,
+/api/projects/[id],GET,,

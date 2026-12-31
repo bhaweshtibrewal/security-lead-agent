@@ -27,8 +27,3 @@ For each host (main site, app, apex domain and any platform alias):
 A dated folder with `README.md`, `report.md` and `evidence/`. Evidence holds commands, status codes and file names.
 Never contents, never secrets.
 
-## Audit format
-
-- Keep one simple list per type: working, not working, opportunities and threats. Never mix types in one list.
-- Each row is a short line, with the full depth inside its record: what was checked, how, when and the result.
-- Every claim carries evidence from a live re-check, saved in the evidence folder.

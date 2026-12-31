@@ -1,6 +1,37 @@
-# Worked example: a branch that replaces per-route checks with one bulk check
+# Worked example: who gets in, then a branch with one bulk check
 
-Invented product, files and ids.
+Invented products, files and ids.
+
+## Ten minutes with two test accounts
+
+One founder runs an invoice app with 40 customers. "Is it safe?" Six doors to read, two test accounts and one person who was
+taken out of the team. The app is `scripts/sample_app.py`. Real output of
+`python3 scripts/eight_callers.py http://127.0.0.1:8795 scripts/sample-doors.csv --as owner=OWNER --as other=OTHER --as removed=REMOVED`,
+shortened:
+
+```text
+door                      owner      other      removed    nobody     broken
+/api/invoices/inv_1001    200        LEAK       LEAK       no         no
+/api/invoices             200        other      other      no         no
+/api/team/files           200        no         LEAK       no         no
+/api/admin/totals         200        LEAK       LEAK       LEAK       LEAK
+/api/me/export            200        other      other      no         crash
+/api/prices               200        in, fine   in, fine   in, fine   in, fine
+
+6 of 8 doors tried as 5 callers: 7 LEAK at 3 doors, 1 CRASH.
+```
+
+| Door | In plain words | Severity |
+|---|---|---|
+| `/api/admin/totals` | Anybody on the internet reads a customer's address | Critical, today |
+| `/api/invoices/<id>` | A customer changes the number in the address and reads the invoices of others | Critical, today |
+| `/api/team/files` | Somebody you removed keeps reading the files | Important |
+| `/api/me/export` | A wrong sign-in crashes it. No data gets out | Minor |
+
+Safe to launch? No. Three lines of code away from yes. Then the DELETE door, which the script does not send, gets the test of
+`references/probe-recipes.md`.
+
+## A branch that replaces each check with one bulk check
 
 ## 1. Needs review?
 
@@ -11,7 +42,7 @@ The branch `bulk-access` changes `src/auth/access.ts`, which is on the trigger l
 Base: `main` at 41ac9e2. `git diff main...bulk-access > review.diff`: 6 files. Security-relevant: `src/auth/access.ts`
 (new `canAccessProjects(ids)`), `src/routes/projects.ts` (now calls it), `src/routes/export.ts` (now calls it).
 
-## 3. Probe plan (sent to Security Engineer Agent)
+## 3. Probe plan
 
 | Property | Test that fails if it breaks |
 |---|---|
