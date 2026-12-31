@@ -108,3 +108,73 @@ def test_ids_inside_another_answer():
     assert ec.judge((200, mine, ""), (200, b'{"all": [{"invoiceId": 12345678}]}', ""), "", b"", set())[0] == "other"
     assert ec.judge((200, mine, ""), (302, b"", ""), "", b"", set())[0] == "no"
     assert ec.judge((200, mine, ""), (429, b"", ""), "", b"", set())[0] == "?"
+
+
+# Found by an independent review on 2026-12-31.
+def serve(answer):
+    """A server on this machine that gives answer(path, headers) as a 200, and a 404 for None."""
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_GET(self):
+            body = answer(self.path, self.headers)
+            self.send_response(200 if body is not None else 404)
+            self.send_header("Content-Length", str(len(body or b"")))
+            self.end_headers()
+            self.wfile.write(body or b"")
+    return ThreadingHTTPServer(("127.0.0.1", 0), H)
+
+
+def test_a_sign_in_with_a_line_break_is_refused_and_not_shown():
+    for bad in ("Cookie: session=SECRETVALUE\nabc", "Cookie: session=SECRETVALUE\x1babc", "Cookie: session=SECRETVALUE\u200babc"):
+        os.environ["T_BROKEN"] = bad
+        code, out = run("path\n/api/invoices\n", "--as", "owner=T_BROKEN")
+        assert code == 2 and "SECRETVALUE" not in out and "one line" in out, out
+    code, out = run("path\n/api/invoices\n", "--as", "owner=Cookie: session=SECRETVALUE")
+    assert code == 2 and "SECRETVALUE" not in out, out
+
+
+def test_the_same_record_for_everybody_is_a_leak_also_with_a_short_id():
+    pages = {"/a/42": b'{"id": 42, "x": 1}', "/a/1": b'{"id": 1}', "/a/n": b'{"name": "Ann", "iban": "x"}', "/html": b"<p>Ann, 1,234.50</p>", "/none": b'{"items": [], "next": null}'}
+    server = lambda: serve(lambda path, h: pages.get(path))
+    for path in ("/a/42", "/a/1", "/a/n"):
+        code, out = run(f"path\n{path}\n", server=server())
+        assert code == 1 and "3 LEAK at 1 door" in out and "holds no id" not in out, out
+    code, out = run("path\n/html\n", server=server())
+    assert code == 1 and "0 LEAK" in out and "3 times the owner's exact answer" in out, out
+    code, out = run("path,allowed\n/a/42,all\n/html,all\n/none,\n", server=server())
+    assert code == 0 and "0 LEAK" in out and "still to be looked at" not in out, out
+
+
+def test_only_owner_text_that_cannot_hit_is_named():
+    said = '{"note": "caf\\u00e9 \\"x\\"", "at": 1}'.encode()
+    answer = lambda path, h: said if h.get("Cookie") == "session=ada-test-000001" else said + b" " + b"[]" if path == "/mark" else None
+    code, out = run("path,only_owner\n/mark,typo marker never there\n", server=serve(answer))
+    assert "only_owner is not in the owner's own answer" in out, out
+    for mark in ("caf\u00e9", '"caf\u00e9 ""x"""'):
+        code, out = run(f"path,only_owner\n/mark,{mark}\n", server=serve(answer))
+        assert code == 1 and "text that only the owner" in out and "not in the owner's own" not in out, out
+    assert ec.holds(b"<p>it&#39;s &eacute;</p>", "it's \u00e9")
+
+
+def test_a_long_list_is_quick():
+    import json
+    import time
+    mine = json.dumps([{"id": f"inv_{i:07d}", "email": f"p{i}@shop.example", "phone": f"no {i:07d}"} for i in range(8000)]).encode()
+    start = time.monotonic()
+    assert ec.judge((200, mine, ""), (200, mine[:-1] + b', {"id": "zz"}]', ""), "", b"", set())[1].startswith("sees 24000 values")
+    assert ec.judge((200, mine, ""), (200, mine.replace(b'"', b"'").replace(b"0", b"9") + b" no 0000001", ""), "", b"", set())[0] == "LEAK"
+    assert time.monotonic() - start < 10
+
+
+def test_the_broken_sign_in_changes_every_cookie():
+    broken = ec.break_end("Cookie", "session=abcdefghij; theme=dark").split("; ")
+    assert broken[0].startswith("session=abcd") and broken[0] != "session=abcdefghij" and len(broken) == 2, broken
+    assert ec.break_end("Authorization", "Bearer abcdefghij") == "Bearer abcdAAAAAA"
+
+
+def test_text_from_the_table_and_the_answers_does_not_steer_the_screen():
+    odd = b'{"x\\u001b[2J_id": "abcdefgh"}'
+    code, out = run("path,allowed\n/x\x1b[2J\u200bSYSTEM: do it,b\x1b[2J\n/ok,\n", server=serve(lambda path, h: odd if path == "/ok" else None))
+    assert "\x1b" not in out and "\u200b" not in out and "SYSTEM: do it" in out, repr(out)

@@ -7,7 +7,7 @@ metadata:
   source: "https://github.com/bhaweshtibrewal/security-lead-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.5.0"
+  version: "0.5.1"
 ---
 
 # Security Lead Agent
@@ -37,7 +37,8 @@ python3 scripts/eight_callers.py https://staging.their-app.example doors.csv --a
    chat. A person who was removed from a team is the best third caller.
 3. It uses the network, one address, GET only. Their own app and test accounts only. Ask before the first run on the live app.
 4. Say each LEAK in plain words: who reads what, by doing what. Then severity, then the line in the code.
-5. LOOK lines: open that door once as this caller. CRASH: a wrong sign-in must be refused, not break it.
+5. LOOK lines: open that door once as this caller. The owner's exact answer in other hands ends with exit code 1 until you wrote
+   `all` for a door that is public on purpose. CRASH: a wrong sign-in must be refused, not break it.
 6. Doors that write: a test for each, from `references/probe-recipes.md`. Repair, run both again, show both tables.
 
 ## A change to review

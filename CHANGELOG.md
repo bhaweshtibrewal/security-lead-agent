@@ -2,6 +2,15 @@
 
 All notable changes to Security lead are listed here. Versions follow semantic versioning.
 
+## v0.5.1
+
+- Fixed: `eight_callers.py` could print the owner's sign-in. A line break inside the variable made the web library quote it in its error. Such a value is refused now, without showing it. If you saw a line with your cookie or token in the output of v0.5.0, sign that account out.
+- Fixed: a record with a short number as its id, given to a caller without any sign-in, was called "holds no id" and the run ended with exit code 0. The owner's exact answer in other hands is a LEAK now when it holds an id or a personal field of any length. When none is seen in it, for example on a web page, it is a LOOK and the exit code is 1. Write `all` under `allowed` for doors that are public on purpose. Run your list again if v0.5.0 said 0 LEAK and showed such a LOOK line.
+- Fixed: a text under `only_owner` that is not in the owner's own answer could never catch anybody and nothing was said. It is named now. The text is also found when the page writes it the JSON or HTML way.
+- Fixed: a list with thousands of records took minutes for each caller. It takes a second or two now.
+- Fixed: the caller `broken` changed only the last cookie of a line with several. A false LEAK was possible. Every cookie is changed now.
+- Fixed: paths from `doors.csv` and field names from answers could carry codes that change your terminal. They are left out now.
+
 ## v0.5.0
 
 - New: `scripts/eight_callers.py` tries every reading door of your own app as owner, other customer, removed member, stranger and broken sign-in and shows who got in. It uses the network for the one address you name, sends GET only and never prints a sign-in or an answer. Tests and a sample app included.

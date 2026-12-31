@@ -13,12 +13,15 @@ with its end changed) are added by themselves. Others you may add: other, remove
 
 doors.csv: a column path, such as /api/invoices/inv_1001, with the id of a record of the OWNER. Optional columns: method (only GET
 is sent, the rest is listed), allowed (callers that may come in besides the owner, or "all") and only_owner (a text that only the
-owner may ever see). Standard library only. Exit codes: 0 nobody got in who should not, 1 somebody did, 2 nothing was tested.
+owner may ever see). An answer that everybody may read needs "all" under allowed: without it the owner's exact answer in other
+hands is a LEAK, or a LOOK when no id or personal field was seen in it. Standard library only.
+Exit codes: 0 nobody got in who should not, 1 somebody did or got the owner's exact answer, 2 nothing was tested.
 """
 from __future__ import annotations
 
 import argparse
 import csv
+import html
 import io
 import ipaddress
 import json
@@ -27,6 +30,7 @@ import pathlib
 import re
 import sys
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -35,6 +39,14 @@ CAP = 3_000_000
 COLUMNS = {"path": ("path", "door", "url", "route", "endpoint"), "method": ("method", "verb"), "allowed": ("allowed", "may", "who"),
            "only_owner": ("only_owner", "only owner", "secret", "marker")}
 ID_KEY = re.compile(r"(?:^|_)(?:id|ids|uuid|email|slug|number|phone|token|ref|reference)$", re.I)
+
+PERSON_KEY = re.compile(r"(?:^|_)(?:name|firstname|lastname|surname|username|address|street|iban|account|balance|salary|birthday|birthdate|birth_date|dob|mail|mobile|"
+                        r"owner|customer|user)$", re.I)
+
+
+def clean(text):
+    """Text from a file or an answer on the screen: no control codes, no invisible characters, not endless."""
+    return "".join(c for c in str(text) if unicodedata.category(c) not in ("Cc", "Cf", "Cs"))[:300]
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -87,8 +99,9 @@ def get(url, header, timeout):
         return 0, b"", str(getattr(e, "reason", e))[:80]
 
 
-def ids_in(body):
-    """Values that point to one record or person, from a JSON answer: {value: field name}."""
+def ids_in(body, short=False):
+    """Values that point to one record or person, from a JSON answer: {value: field name}. A short number can stand anywhere
+    by chance, so it only counts with short=True, for two answers that are the same. Then fields about a person count too."""
     found = {}
 
     def walk(x, key=""):
@@ -98,6 +111,8 @@ def ids_in(body):
         elif isinstance(x, list):
             for v in x:
                 walk(v, key)
+        elif short and (ID_KEY.search(key) or PERSON_KEY.search(key)) and not isinstance(x, bool) and x not in (None, ""):
+            found[str(x)] = key
         elif ID_KEY.search(key) and not isinstance(x, bool) and ((isinstance(x, str) and len(x) >= 6) or (isinstance(x, int) and abs(x) >= 10000)):
             found[str(x)] = key
     try:
@@ -107,12 +122,55 @@ def ids_in(body):
     return found
 
 
+def holds(body, text):
+    """Is the text in the answer, also as JSON (\\u00e9) or HTML (&#39;) writes it?"""
+    said = body.decode("utf-8", "replace")
+    plain = re.sub(r'(?:\\u[0-9a-fA-F]{4})+|\\["\\/]', lambda m: json.loads(f'"{m[0]}"'), said)
+    return any(text in s for s in (said, plain, html.unescape(said)))
+
+
+def seen_in(body, values):
+    """Those of the values that stand in the answer as a whole word. One pass over the answer, not one for each value."""
+    text = body.decode("utf-8", "replace")
+    words = set(re.findall(r"[\w-]+", text)) | set(ids_in(body))
+    edge = re.compile(r"[\w-]")
+
+    def there(v):
+        if v in words:
+            return True
+        parts = re.findall(r"[\w-]+", v)
+        if parts == [v] or not all(p in words for p in parts):
+            return False
+        i = text.find(v)
+        while i >= 0:
+            if not edge.match(text[i - 1:i]) and not edge.match(text[i + len(v):i + len(v) + 1]):
+                return True
+            i = text.find(v, i + 1)
+        return False
+    return {v for v in values if there(v)}
+
+
+def hollow(body):
+    """An empty list or object, however deep: it tells nobody anything."""
+    try:
+        return not re.search(r'[^\s\[\]{},:]', re.sub(r'"(?:[^"\\]|\\.)*"\s*:(?: null)?', "", json.dumps(json.loads(body))))
+    except (ValueError, RecursionError):
+        return False
+
+
+def break_end(key, value):
+    """The same sign-in with its end changed. Of a Cookie line every cookie is changed: the last one may not be the session."""
+    if key.lower() == "cookie":
+        return ";".join(break_end("", c) for c in value.split(";"))
+    return value[:-6] + "".join("A" if ch != "A" else "B" for ch in value[-6:])
+
+
 def squash(body):
     return re.sub(rb"\s+", b" ", body).strip()
 
 
 def judge(owner, theirs, marker, control, shared):
-    """(verdict, why). The verdict is LEAK, no, crash, other or ? for not known."""
+    """(verdict, why). The verdict is LEAK, no, crash, same, other or ? for not known."""
     status, body, error = theirs
     if not status:
         return "?", error or "no answer"
@@ -122,7 +180,7 @@ def judge(owner, theirs, marker, control, shared):
         return "crash", f"{status} instead of a refusal"
     if status >= 300:
         return "no", str(status)
-    if marker and marker.encode() in body:
+    if marker and holds(body, marker):
         return "LEAK", "sees the text that only the owner may see"
     if control and squash(body) == control:
         return "no", "gets the same page as for an address that does not exist"
@@ -130,9 +188,13 @@ def judge(owner, theirs, marker, control, shared):
     if squash(body) == squash(owner[1]):
         if mine:
             return "LEAK", "gets exactly the owner's answer"
-        return "other", "the same answer as the owner. It holds no id or address: fine if everybody may read it"
-    text = body.decode("utf-8", "replace")
-    seen = {v: k for v, k in mine.items() if re.search(rf"(?<![\w-]){re.escape(v)}(?![\w-])", text)}
+        if hollow(owner[1]):
+            return "other", "the same answer as the owner. It holds no id or address: fine if everybody may read it"
+        fields = sorted({k for v, k in ids_in(owner[1], short=True).items() if v not in shared})
+        if fields:
+            return "LEAK", f"gets exactly the owner's answer (field{'' if len(fields) == 1 else 's'} {', '.join(fields)}). If everybody may read it, write all under allowed"
+        return "same", "exactly the owner's answer. No id or personal field was seen in it. Read it: if everybody may see it, write all under allowed"
+    seen = {v: mine[v] for v in seen_in(body, mine)}
     if seen:
         return "LEAK", f"sees {len(seen)} value{'' if len(seen) == 1 else 's'} from the owner's answer (field{'' if len(set(seen.values())) == 1 else 's'} {', '.join(sorted(set(seen.values())))})"
     return "other", "another answer. Its own data is fine, anything else is not"
@@ -158,10 +220,12 @@ def main(argv=None) -> int:
             name, _, var = c.partition("=")
             line = os.environ.get(var.strip(), "").strip()
             key, colon, value = line.partition(":")
-            if not name or not var:
-                raise ValueError(f"--as {c}: write it as name=VARIABLE")
+            if not name or not re.fullmatch(r"\w+", var.strip()):  # not repeated here: somebody may have put the sign-in itself there
+                raise ValueError("--as needs name=VARIABLE, with the NAME of an environment variable and not the sign-in itself")
             if not colon or not value.strip() or not re.fullmatch(r"[A-Za-z-]+", key.strip()):
                 raise ValueError(f"the variable {var} for {name} is empty or not a whole header line, such as Cookie: session=...")
+            if not re.fullmatch(r"[ -~]+", value.strip()):
+                raise ValueError(f"the variable {var} for {name} holds a line break or another character that no header may hold. It must be one line")
             who[name.strip().lower()] = {key.strip(): value.strip()}
         if "owner" not in who:
             raise ValueError("--as owner=VARIABLE is needed: a refusal proves nothing when nobody gets in")
@@ -175,21 +239,21 @@ def main(argv=None) -> int:
         return 2
     key, value = next(iter(who["owner"].items()))
     who["nobody"] = {}
-    who["broken"] = {key: value[:-6] + "".join("A" if ch != "A" else "B" for ch in value[-6:])}
+    who["broken"] = {key: break_end(key, value)}
     names = ["owner"] + [n for n in who if n != "owner"]
     status, control, error = get(site + "/no-such-door-7391", {}, args.timeout)
     if not status:
-        print(f"NOT TESTED: {site} does not answer ({error})")
+        print(f"NOT TESTED: {site} does not answer ({clean(error)})")
         return 2
     control = squash(control) if status == 200 else b""
     wide = max(24, *(min(len(d["path"]), 46) for d in doors))
     print(f"{site}, GET only\n\n{'door':<{wide}}" + "".join(f"  {n[:9]:<9}" for n in names))
-    notes, skipped, tested, leaks, crashes, open_doors = {}, [], 0, 0, 0, set()
+    notes, skipped, tested, leaks, crashes, same, open_doors = {}, [], 0, 0, 0, 0, set()
 
     def note(rank, word, path, who_, why):
         notes.setdefault((rank, word, path, why), []).append(who_)
     for d in doors:
-        path, show = d["path"], d["path"][:46]
+        path, show = d["path"], clean(d["path"])[:46]
         if d["method"] and d["method"].upper() not in ("GET", "ANY"):
             skipped.append(f"{d['method'].upper()} {path}: not sent, it could change something. Write a test (references/probe-recipes.md)")
             continue
@@ -209,15 +273,19 @@ def main(argv=None) -> int:
             skipped.append(f"{path}: the owner gets {own[0] or own[2]}" + (" and the page of an unknown address" if own[0] == 200 else "") + ", so a refusal proves nothing. Check the id and the sign-in")
             continue
         tested += 1
+        marker = d["only_owner"]
+        if marker and not holds(own[1], marker):
+            skipped.append(f"{path}: the text under only_owner is not in the owner's own answer, so it can catch nobody. Check how it is written")
+            marker = ""
         allowed = {a.strip().lower() for a in re.split(r"[,;| ]+", d["allowed"]) if a.strip()}
         unknown = allowed - set(names) - {"all", "everybody", "public"}
         if unknown:
             note(3, "?", path, ", ".join(sorted(unknown)), "named in allowed, did not take part")
         row = f"{show:<{wide}}  {'200':<9}"
         for n in names[1:]:
-            verdict, why = judge(own, answers[n], d["only_owner"], control, {str(v) for v in ids_in(control)})
+            verdict, why = judge(own, answers[n], marker, control, {str(v) for v in ids_in(control)})
             fine = n in allowed or allowed & {"all", "everybody", "public"}
-            if verdict in ("LEAK", "other") and fine:
+            if verdict in ("LEAK", "same", "other") and fine:
                 row += f"  {'in, fine':<9}"
                 continue
             row += f"  {verdict:<9}"
@@ -228,6 +296,9 @@ def main(argv=None) -> int:
             elif verdict == "crash":
                 crashes += 1
                 note(1, "CRASH", path, n, "gets " + why)
+            elif verdict == "same":
+                same += 1
+                note(2, "LOOK", path, n, "gets " + why)
             elif verdict == "other":
                 note(2, "LOOK", path, n, "gets " + why)
             elif verdict == "?":
@@ -238,16 +309,16 @@ def main(argv=None) -> int:
     if notes:
         print()
         for (_, word, path, why), people in sorted(notes.items(), key=lambda x: x[0][:3]):
-            print(f"  {word:<6} {path}: {' and '.join(people) if len(people) < 3 else ', '.join(people)} {why}")
+            print(f"  {word:<6} {clean(path)}: {clean(' and '.join(people) if len(people) < 3 else ', '.join(people))} {clean(why)}")
     if skipped:
-        print("\nNOT TESTED\n  " + "\n  ".join(skipped))
+        print("\nNOT TESTED\n  " + "\n  ".join(map(clean, skipped)))
     if not tested:
         print("\nNOT TESTED: the owner got into no door. Nothing is proven.")
         return 2
-    print(f"\n{tested} of {len(doors)} doors tried as {len(names)} callers: {leaks} LEAK at {len(open_doors)} door{'' if len(open_doors) == 1 else 's'}, {crashes} CRASH.")
+    print(f"\n{tested} of {len(doors)} doors tried as {len(names)} callers: {leaks} LEAK at {len(open_doors)} door{'' if len(open_doors) == 1 else 's'}, {crashes} CRASH." + (f" {same} time{'' if same == 1 else 's'} the owner's exact answer is still to be looked at." if same else ""))
     missing = [n for n in ("other", "removed", "guest", "key") if n not in names]
     print("Not seen: doors not in your list, writing (POST, PUT, DELETE), files and pictures" + (f" and these callers: {', '.join(missing)}." if missing else "."))
-    return 1 if leaks else 0
+    return 1 if leaks or same else 0
 
 
 if __name__ == "__main__":
