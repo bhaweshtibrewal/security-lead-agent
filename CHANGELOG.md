@@ -2,6 +2,12 @@
 
 All notable changes to Security lead are listed here. Versions follow semantic versioning.
 
+## v0.5.2
+
+- The page has a new title: "Security Lead: decide if your app is safe enough to launch". What it runs in stands in the first line under it.
+- New part "Make this agent better": how to report a wrong answer or change the text in the browser, without a terminal.
+- `tools/check_repo.py` is the crew's current copy.
+
 ## v0.5.1
 
 - Fixed: `eight_callers.py` could print the owner's sign-in. A line break inside the variable made the web library quote it in its error. Such a value is refused now, without showing it. If you saw a line with your cookie or token in the output of v0.5.0, sign that account out.
