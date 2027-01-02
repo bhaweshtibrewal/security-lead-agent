@@ -2,6 +2,17 @@
 
 All notable changes to Security lead are listed here. Versions follow semantic versioning.
 
+## v0.5.4
+
+- Fixed: `eight_callers.py` ended with exit 0 when every caller besides the owner got no answer, for example "429, too many requests" each time. Such a door is listed under NOT TESTED now. With no other door the exit code is 2.
+- Fixed: of an answer over 3 MB only the start was compared, without a word about it. The table says so now.
+- Fixed: two callers with one name (`--as other=A --as other=B`) or a caller named `nobody` were reduced to one without a word. That is refused now.
+- Fixed: the text under `only_owner` was not looked for in a redirect, a refusal or a crash page. Some apps send the whole page with the redirect.
+- Fixed: with a proxy set in the environment, a test on this machine sent the sign-in to that proxy. It goes straight to the app now.
+- Fixed: an answer that broke off half way stopped the script with an error and exit code 1, the code for a leak.
+- Fixed: a table with old Mac line ends or a cell of huge size stopped it the same way.
+- Fixed: a column named `only-owner` was ignored without a word.
+
 ## v0.5.3
 
 - The public text no longer names specific AI tools: it says any AI assistant or agent.

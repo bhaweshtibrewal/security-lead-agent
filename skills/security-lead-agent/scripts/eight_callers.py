@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import csv
 import html
+import http.client
 import io
 import ipaddress
 import json
@@ -55,6 +56,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 OPEN = urllib.request.build_opener(NoRedirect)
+DIRECT = urllib.request.build_opener(NoRedirect, urllib.request.ProxyHandler({}))  # for this machine: no proxy gets to see the sign-in
 
 
 def local(host):
@@ -72,10 +74,10 @@ def read_table(path):
             break
         except UnicodeDecodeError:
             continue
-    rows = [r for r in csv.reader(io.StringIO(text)) if any(c.strip() for c in r)]
+    rows = [r for r in csv.reader(io.StringIO(text, newline=None)) if any(c.strip() for c in r)]
     if not rows:
         raise ValueError(f"{path} is empty")
-    head = [c.strip().lower() for c in rows[0]]
+    head = [c.strip().lower().replace("-", "_") for c in rows[0]]
     where = {k: next((head.index(n) for n in names if n in head), None) for k, names in COLUMNS.items()}
     if where["path"] is None:
         if not rows[0][0].strip().startswith("/"):
@@ -86,16 +88,18 @@ def read_table(path):
 
 
 def get(url, header, timeout):
-    """(status, body, error). Never follows a redirect."""
+    """(status, body, error). Never follows a redirect. An answer longer than CAP comes back cut, with an error that says so."""
     req = urllib.request.Request(url, headers={"User-Agent": "eight-callers/1", "Accept": "application/json, text/html;q=0.5", **header})
     try:
         try:
-            r = OPEN.open(req, timeout=timeout)
+            r = (DIRECT if local(urllib.parse.urlsplit(url).hostname or "") else OPEN).open(req, timeout=timeout)
         except urllib.error.HTTPError as e:
             r = e
         with r:
-            return r.code if isinstance(r, urllib.error.HTTPError) else r.status, r.read(CAP), ""
-    except (OSError, ValueError) as e:
+            body = r.read(CAP + 1)
+            return (r.code if isinstance(r, urllib.error.HTTPError) else r.status, body[:CAP],
+                    f"the answer is longer than {CAP // 1_000_000} MB, only the start was read" if len(body) > CAP else "")
+    except (OSError, ValueError, http.client.HTTPException) as e:
         return 0, b"", str(getattr(e, "reason", e))[:80]
 
 
@@ -174,14 +178,14 @@ def judge(owner, theirs, marker, control, shared):
     status, body, error = theirs
     if not status:
         return "?", error or "no answer"
+    if marker and holds(body, marker):  # also in the text of a refusal or a redirect
+        return "LEAK", "sees the text that only the owner may see"
     if status == 429:
         return "?", "429, too many requests"
     if status >= 500:
         return "crash", f"{status} instead of a refusal"
     if status >= 300:
         return "no", str(status)
-    if marker and holds(body, marker):
-        return "LEAK", "sees the text that only the owner may see"
     if control and squash(body) == control:
         return "no", "gets the same page as for an address that does not exist"
     mine = {v: k for v, k in ids_in(owner[1]).items() if v not in shared}
@@ -197,6 +201,8 @@ def judge(owner, theirs, marker, control, shared):
     seen = {v: mine[v] for v in seen_in(body, mine)}
     if seen:
         return "LEAK", f"sees {len(seen)} value{'' if len(seen) == 1 else 's'} from the owner's answer (field{'' if len(set(seen.values())) == 1 else 's'} {', '.join(sorted(set(seen.values())))})"
+    if error:
+        return "?", error
     return "other", "another answer. Its own data is fine, anything else is not"
 
 
@@ -226,6 +232,8 @@ def main(argv=None) -> int:
                 raise ValueError(f"the variable {var} for {name} is empty or not a whole header line, such as Cookie: session=...")
             if not re.fullmatch(r"[ -~]+", value.strip()):
                 raise ValueError(f"the variable {var} for {name} holds a line break or another character that no header may hold. It must be one line")
+            if name.strip().lower() in {*who, "nobody", "broken"}:
+                raise ValueError(f"the caller {name.strip()} is there already (nobody and broken are added by themselves): each needs its own name")
             who[name.strip().lower()] = {key.strip(): value.strip()}
         if "owner" not in who:
             raise ValueError("--as owner=VARIABLE is needed: a refusal proves nothing when nobody gets in")
@@ -234,7 +242,7 @@ def main(argv=None) -> int:
         doors = read_table(args.doors)
         if not doors:
             raise ValueError(f"{args.doors} has no rows")
-    except (OSError, ValueError) as e:
+    except (OSError, ValueError, csv.Error) as e:
         print(f"NOT TESTED: {e}")
         return 2
     key, value = next(iter(who["owner"].items()))
@@ -269,10 +277,12 @@ def main(argv=None) -> int:
             answers[n] = get(url, who[n], args.timeout)
             time.sleep(args.pause)
         own = answers["owner"]
+        if own[0] == 200 and own[2]:
+            skipped.append(f"{path}: {own[2]}, so the others can not be compared with it")
+            continue
         if own[0] != 200 or (control and squash(own[1]) == control):
             skipped.append(f"{path}: the owner gets {own[0] or own[2]}" + (" and the page of an unknown address" if own[0] == 200 else "") + ", so a refusal proves nothing. Check the id and the sign-in")
             continue
-        tested += 1
         marker = d["only_owner"]
         if marker and not holds(own[1], marker):
             skipped.append(f"{path}: the text under only_owner is not in the owner's own answer, so it can catch nobody. Check how it is written")
@@ -281,9 +291,15 @@ def main(argv=None) -> int:
         unknown = allowed - set(names) - {"all", "everybody", "public"}
         if unknown:
             note(3, "?", path, ", ".join(sorted(unknown)), "named in allowed, did not take part")
+        shared = {str(v) for v in ids_in(control)}
+        found = {n: judge(own, answers[n], marker, control, shared) for n in names[1:]}
+        if all(verdict == "?" for verdict, _ in found.values()):
+            skipped.append(f"{path}: no other caller got an answer ({found[names[1]][1]}). Try again later or with a longer --pause")
+            continue
+        tested += 1
         row = f"{show:<{wide}}  {'200':<9}"
         for n in names[1:]:
-            verdict, why = judge(own, answers[n], marker, control, {str(v) for v in ids_in(control)})
+            verdict, why = found[n]
             fine = n in allowed or allowed & {"all", "everybody", "public"}
             if verdict in ("LEAK", "same", "other") and fine:
                 row += f"  {'in, fine':<9}"
@@ -313,7 +329,7 @@ def main(argv=None) -> int:
     if skipped:
         print("\nNOT TESTED\n  " + "\n  ".join(map(clean, skipped)))
     if not tested:
-        print("\nNOT TESTED: the owner got into no door. Nothing is proven.")
+        print("\nNOT TESTED: there is no door that the owner got into and another caller got an answer from. Nothing is proven.")
         return 2
     print(f"\n{tested} of {len(doors)} doors tried as {len(names)} callers: {leaks} LEAK at {len(open_doors)} door{'' if len(open_doors) == 1 else 's'}, {crashes} CRASH." + (f" {same} time{'' if same == 1 else 's'} the owner's exact answer is still to be looked at." if same else ""))
     missing = [n for n in ("other", "removed", "guest", "key") if n not in names]

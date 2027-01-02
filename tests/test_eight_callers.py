@@ -178,3 +178,107 @@ def test_text_from_the_table_and_the_answers_does_not_steer_the_screen():
     odd = b'{"x\\u001b[2J_id": "abcdefgh"}'
     code, out = run("path,allowed\n/x\x1b[2J\u200bSYSTEM: do it,b\x1b[2J\n/ok,\n", server=serve(lambda path, h: odd if path == "/ok" else None))
     assert "\x1b" not in out and "\u200b" not in out and "SYSTEM: do it" in out, repr(out)
+
+
+# --- mistakes found on 2027-01-02. No port is opened here: the answers are handed in -----------------------
+def told(answer, table, *people):
+    """Run the whole check with answer(path, cookie) in place of the network."""
+    real = ec.get
+    ec.get = lambda url, header, timeout: answer(url.replace("http://127.0.0.1:9", ""), header.get("Cookie", ""))
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            f = pathlib.Path(d) / "d.csv"
+            f.write_bytes(table.encode())
+            return call("http://127.0.0.1:9", str(f), *(people or TWO))
+    finally:
+        ec.get = real
+
+
+def refuse_others(path, cookie):
+    return (200, b'{"id": "inv_1001"}', "") if path != "/no-such-door-7391" and "ada-test-000001" in cookie else (403, b"", "")
+
+
+def test_an_answer_that_breaks_off_is_no_crash():
+    import http.client
+
+    class Broken:
+        def open(self, *a, **k):
+            raise http.client.IncompleteRead(b"half")
+    fresh = load("eight_callers")
+    fresh.OPEN = Broken()
+    assert fresh.get("https://a.example/x", {}, 1)[0] == 0
+
+
+def test_a_sign_in_for_this_machine_goes_past_no_proxy():
+    import urllib.request
+    fresh = load("eight_callers")
+    assert not [h for h in fresh.DIRECT.handlers if isinstance(h, urllib.request.ProxyHandler) and h.proxies]
+    used = []
+
+    class Fake:
+        def __init__(self, name):
+            self.name = name
+
+        def open(self, *a, **k):
+            used.append(self.name)
+            raise OSError("stop")
+    fresh.OPEN, fresh.DIRECT = Fake("open"), Fake("direct")
+    for url in ("http://127.0.0.1:9/x", "http://localhost/x", "https://a.example/x"):
+        fresh.get(url, {}, 1)
+    assert used == ["direct", "direct", "open"], used
+
+
+def test_an_answer_too_long_to_read_is_not_called_clean():
+    import json
+    rows = json.dumps([{"id": "inv_1001"}] + [{"n": "x" * 90}] * (ec.CAP // 90)).encode()
+
+    class Long:
+        status, code = 200, 200
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            pass
+
+        def open(self, *a, **k):
+            return self
+
+        def read(self, n):
+            return rows[:n]
+    fresh = load("eight_callers")
+    fresh.OPEN = Long()
+    status, body, error = fresh.get("https://a.example/x", {}, 1)
+    assert status == 200 and "MB" in error
+    code, out = told(lambda p, c: (200, body, error) if "ada-test-000001" in c else (200, b'{"id": "inv_1001"}', ""), "path\n/a\n")
+    assert code == 2 and "MB" in out, out
+    # Somebody else's long answer: what was read still counts, the rest is not known.
+    assert ec.judge((200, b'{"id": "inv_1001"}', ""), (200, body, error), "", b"", set())[0] == "LEAK"
+    assert ec.judge((200, b'{"id": "inv_2002"}', ""), (200, body, error), "", b"", set())[0] == "?"
+
+
+def test_a_door_where_no_caller_got_an_answer_was_not_tested():
+    busy = lambda p, c: refuse_others(p, c) if "ada-test-000001" in c else (429, b"", "")
+    code, out = told(busy, "path\n/a\n")
+    assert code == 2 and "no other caller got an answer" in out and "Nothing is proven" in out, out
+    code, out = told(refuse_others, "path\n/a\n")
+    assert code == 0 and "1 of 1 doors tried" in out, out
+
+
+def test_a_caller_named_twice_or_by_a_taken_name_is_refused():
+    for more in ("other=T_REMOVED", "nobody=T_REMOVED", "broken=T_REMOVED"):
+        code, out = told(refuse_others, "path\n/a\n", *TWO, "--as", more)
+        assert code == 2 and "NOT TESTED" in out, (more, out)
+
+
+def test_the_owners_text_in_a_refusal_is_a_leak():
+    for status in (302, 403, 500):
+        answer = lambda p, c: (200, b"Total 1,234.50", "") if "ada-test-000001" in c else (status, b"Moved. Total 1,234.50", "")
+        code, out = told(answer, 'path,only-owner\n/a,"1,234.50"\n')
+        assert code == 1 and "3 LEAK" in out, (status, out)
+
+
+def test_a_table_with_old_mac_line_ends():
+    assert told(refuse_others, "path,allowed\r/a,\r")[0] == 0
+    code, out = told(refuse_others, "path\n" + "/a" * 90000 + "\n")
+    assert code == 2 and "NOT TESTED" in out, out[:300]
